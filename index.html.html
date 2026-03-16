@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ホテル アジアン｜空室情報</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --text-primary: #1a1917;
+    --text-secondary: #6b6862;
+    --text-muted: #a8a49d;
+    --vacant-bg: #e8f5e2;
+    --vacant-text: #2d6e1a;
+    --vacant-border: #b8dda8;
+    --prep-bg: #fff3e0;
+    --prep-text: #8a5200;
+    --prep-border: #f5cc80;
+    --divider: #e5e2db;
+    --accent: #1a1917;
+  }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .card {
+    background: var(--surface);
+    width: 100%;
+    max-width: 420px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--divider);
+  }
+
+  .card-header {
+    padding: 1.5rem 1.75rem 1.25rem;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .hotel-label {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .hotel-name {
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: 0.01em;
+  }
+
+  .summary-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .summary-cell {
+    padding: 1.25rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .summary-cell:first-child {
+    border-right: 1px solid var(--divider);
+  }
+
+  .summary-label {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+
+  .summary-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 36px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .summary-count.vacant { color: var(--vacant-text); }
+  .summary-count.prep { color: var(--prep-text); }
+
+  .summary-unit {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .section {
+    padding: 1.25rem 1.75rem;
+  }
+
+  .section + .section {
+    border-top: 1px solid var(--divider);
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .room-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .room-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 400;
+    text-decoration: none;
+    transition: opacity 0.15s;
+  }
+
+  .room-tag:hover { opacity: 0.7; }
+
+  .room-tag.vacant {
+    background: var(--vacant-bg);
+    color: var(--vacant-text);
+    border: 1px solid var(--vacant-border);
+  }
+
+  .room-tag.prep {
+    background: var(--prep-bg);
+    color: var(--prep-text);
+    border: 1px solid var(--prep-border);
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot.vacant { background: var(--vacant-text); }
+  .dot.prep { background: var(--prep-text); }
+
+  .empty-note {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .footer {
+    padding: 1rem 1.75rem;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .updated-time {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--divider);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .refresh-btn:hover { background: var(--bg); }
+  .refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .spin {
+    display: inline-block;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .status-bar {
+    height: 3px;
+    background: var(--divider);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .status-bar-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.5s ease;
+  }
+
+  .error-note {
+    font-size: 12px;
+    color: #c0392b;
+    padding: 0 1.75rem 1rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="status-bar"><div class="status-bar-fill" id="progress" style="width:0%"></div></div>
+  <div class="card-header">
+    <p class="hotel-label">Hotel Asian · Takasaki</p>
+    <h1 class="hotel-name">空室情報</h1>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-cell">
+      <span class="summary-label">空室</span>
+      <span class="summary-count vacant" id="vacant-count">–</span>
+      <span class="summary-unit">室 利用可</span>
+    </div>
+    <div class="summary-cell">
+      <span class="summary-label">準備中</span>
+      <span class="summary-count prep" id="prep-count">–</span>
+      <span class="summary-unit">室 準備中</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">空室一覧</p>
+    <div class="room-list" id="vacant-rooms"></div>
+  </div>
+
+  <div class="section">
+    <p class="section-label">準備中</p>
+    <div class="room-list" id="prep-rooms"></div>
+  </div>
+
+  <p class="error-note" id="error-note" style="display:none"></p>
+
+  <div class="footer">
+    <span class="updated-time" id="updated-time">取得中...</span>
+    <button class="refresh-btn" id="refresh-btn" onclick="loadData()">
+      <span id="refresh-icon">↻</span> 更新
+    </button>
+  </div>
+</div>
+
+<script>
+const TARGET_URL = 'https://www.hotenavi.com/ks-com08/empty';
+const PROXY = 'https://api.allorigins.win/get?url=' + encodeURIComponent(TARGET_URL);
+const INTERVAL = 60; // seconds
+let timer = null;
+let countdown = INTERVAL;
+
+function setProgress(pct) {
+  document.getElementById('progress').style.width = pct + '%';
+}
+
+async function loadData() {
+  clearInterval(timer);
+  const btn = document.getElementById('refresh-btn');
+  const icon = document.getElementById('refresh-icon');
+  const errNote = document.getElementById('error-note');
+
+  icon.className = 'spin';
+  btn.disabled = true;
+  errNote.style.display = 'none';
+  setProgress(30);
+
+  try {
+    const res = await fetch(PROXY, { cache: 'no-store' });
+    const json = await res.json();
+    const html = json.contents;
+    setProgress(70);
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const bodyText = doc.body.textContent || '';
+
+    const vacantMatch = bodyText.match(/空室\s*(\d+)\s*室/);
+    const prepMatch = bodyText.match(/準備中\s*(\d+)\s*室/);
+    const vacantCount = vacantMatch ? parseInt(vacantMatch[1]) : '?';
+    const prepCount   = prepMatch   ? parseInt(prepMatch[1])   : '?';
+
+    // 空室一覧の部屋番号を取得
+    const allDetailLinks = [...doc.querySelectorAll('a[href*="/room/detail/"]')];
+    const allRoomNums = allDetailLinks.map(a => {
+      const m = a.href.match(/\/room\/detail\/(\d+)/);
+      return m ? parseInt(m[1]) : null;
+    }).filter(Boolean);
+
+    // 準備中セクションの部屋番号を取得
+    const prepRooms = [];
+    const headers = [...doc.querySelectorAll('h2, h3')];
+    const prepHeader = headers.find(h => h.textContent.includes('準備中'));
+    if (prepHeader) {
+      let el = prepHeader.nextElementSibling;
+      while (el && !['H2','H3'].includes(el.tagName)) {
+        el.querySelectorAll('a[href*="/room/detail/"]').forEach(a => {
+          const m = a.href.match(/\/room\/detail\/(\d+)/);
+          if (m) prepRooms.push(parseInt(m[1]));
+        });
+        el = el.nextElementSibling;
+      }
+    }
+    const vacantRooms = allRoomNums.filter(r => !prepRooms.includes(r));
+
+    render(vacantCount, prepCount, vacantRooms, prepRooms);
+    setProgress(100);
+
+  } catch(e) {
+    errNote.textContent = '⚠ データ取得に失敗しました。しばらくお待ちください。';
+    errNote.style.display = 'block';
+    setProgress(0);
+  }
+
+  const now = new Date();
+  document.getElementById('updated-time').textContent =
+    now.toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' 更新';
+
+  icon.className = '';
+  btn.disabled = false;
+
+  setTimeout(() => setProgress(0), 600);
+
+  countdown = INTERVAL;
+  timer = setInterval(() => {
+    countdown--;
+    if (countdown <= 0) {
+      clearInterval(timer);
+      loadData();
+    } else {
+      document.getElementById('updated-time').textContent =
+        document.getElementById('updated-time').textContent.replace(/ \(\d+秒後\)/, '') +
+        (countdown < 10 ? ` (${countdown}秒後)` : '');
+    }
+  }, 1000);
+}
+
+function render(vacantCount, prepCount, vacantRooms, prepRooms) {
+  document.getElementById('vacant-count').textContent = vacantCount;
+  document.getElementById('prep-count').textContent = prepCount;
+
+  const base = 'https://www.hotenavi.com/ks-com08/room/detail/';
+
+  const vEl = document.getElementById('vacant-rooms');
+  vEl.innerHTML = vacantRooms.length
+    ? vacantRooms.map(r =>
+        `<a class="room-tag vacant" href="${base}${r}" target="_blank">
+           <span class="dot vacant"></span>${r}
+         </a>`).join('')
+    : '<span class="empty-note">現在空室なし</span>';
+
+  const pEl = document.getElementById('prep-rooms');
+  pEl.innerHTML = prepRooms.length
+    ? prepRooms.map(r =>
+        `<a class="room-tag prep" href="${base}${r}" target="_blank">
+           <span class="dot prep"></span>${r}
+         </a>`).join('')
+    : '<span class="empty-note">なし</span>';
+}
+
+loadData();
+</script>
+</body>
+</html>
